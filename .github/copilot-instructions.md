@@ -1,0 +1,18 @@
+ - [x] Verify that the copilot-instructions.md file in the .github directory is created.
+ - [x] Clarify Project Requirements.
+ - [x] Scaffold the Project.
+ - [x] Customize the Project.
+ - [x] Install Required Extensions (none required from setup tool output).
+ - [x] Compile the Project.
+ - [ ] Create and Run Task (skipped for now).
+ - [x] Launch the Project (debug mode).
+- [x] Ensure Documentation is Complete.
+
+- Execution notes:
+  - Project scaffolded in `.` using AdonisJS API kit.
+  - Backend customized for PostgreSQL + RLS multi-tenant + JWT + Redis/BullMQ + SSE.
+  - TypeScript compilation currently passes.
+  - Debug launch configuration created in `.vscode/launch.json` and started from VS Code.
+- Work through each checklist item systematically.
+- Keep communication concise and focused.
+- Follow development best practices.
