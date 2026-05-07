@@ -2,6 +2,11 @@ import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import { createWarehouseValidator } from '#validators/master_data'
+import {
+  getExpectedUpdatedAt,
+  rejectMissingVersion,
+  resolveOptimisticFailure,
+} from '#services/optimistic_lock_service'
 
 export default class WarehousesController {
   async index({ request }: HttpContext) {
@@ -43,11 +48,14 @@ export default class WarehousesController {
   async update({ params, request, response }: HttpContext) {
     const tenantId = (request.ctx as any).tenantId as number
     const payload = await request.validateUsing(createWarehouseValidator)
+    const expectedUpdatedAt = getExpectedUpdatedAt(request)
+    if (!expectedUpdatedAt) return rejectMissingVersion(response)
 
     const [warehouse] = await db
       .from('warehouses')
       .where('tenant_id', tenantId)
       .where('id', Number(params.id))
+      .whereRaw('COALESCE(updated_at, created_at) = ?', [expectedUpdatedAt])
       .update({
         name: payload.name,
         code: payload.code,
@@ -58,7 +66,14 @@ export default class WarehousesController {
       })
       .returning('*')
 
-    if (!warehouse) return response.notFound({ message: 'Warehouse not found' })
+    if (!warehouse) {
+      return resolveOptimisticFailure({
+        existsQuery: db.from('warehouses').where('tenant_id', tenantId).where('id', Number(params.id)),
+        response,
+        resourceName: 'Warehouse',
+      })
+    }
+
     return warehouse
   }
 

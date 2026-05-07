@@ -21,5 +21,6 @@ export const updateUserValidator = vine.compile(
     centerId: vine.number().optional(),
     roleIds: vine.array(vine.number()).optional(),
     isActive: vine.boolean().optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )

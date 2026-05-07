@@ -13,5 +13,6 @@ export const updateTenantValidator = vine.compile(
     name: vine.string().trim().minLength(2).optional(),
     slug: vine.string().trim().minLength(2).optional(),
     isActive: vine.boolean().optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )

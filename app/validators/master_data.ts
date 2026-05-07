@@ -7,6 +7,7 @@ export const createRoleValidator = vine.compile(
     description: vine.string().trim().optional(),
     isSystem: vine.boolean().optional(),
     permissionIds: vine.array(vine.number()).optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )
 
@@ -15,6 +16,7 @@ export const createPermissionValidator = vine.compile(
     name: vine.string().trim(),
     code: vine.string().trim(),
     description: vine.string().trim().optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )
 
@@ -25,6 +27,7 @@ export const createWarehouseValidator = vine.compile(
     centerId: vine.number().optional(),
     address: vine.string().trim().optional(),
     isActive: vine.boolean().optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )
 
@@ -34,6 +37,7 @@ export const createPositionValidator = vine.compile(
     code: vine.string().trim(),
     description: vine.string().trim().optional(),
     isActive: vine.boolean().optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )
 
@@ -44,5 +48,6 @@ export const createProductValidator = vine.compile(
     description: vine.string().trim().optional(),
     uom: vine.string().trim().optional(),
     isActive: vine.boolean().optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )

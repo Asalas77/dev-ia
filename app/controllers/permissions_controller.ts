@@ -2,6 +2,11 @@ import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import { createPermissionValidator } from '#validators/master_data'
+import {
+  getExpectedUpdatedAt,
+  rejectMissingVersion,
+  resolveOptimisticFailure,
+} from '#services/optimistic_lock_service'
 
 export default class PermissionsController {
   async index({ request }: HttpContext) {
@@ -41,11 +46,14 @@ export default class PermissionsController {
   async update({ params, request, response }: HttpContext) {
     const tenantId = (request.ctx as any).tenantId as number
     const payload = await request.validateUsing(createPermissionValidator)
+    const expectedUpdatedAt = getExpectedUpdatedAt(request)
+    if (!expectedUpdatedAt) return rejectMissingVersion(response)
 
     const [permission] = await db
       .from('permissions')
       .where('tenant_id', tenantId)
       .where('id', Number(params.id))
+      .whereRaw('COALESCE(updated_at, created_at) = ?', [expectedUpdatedAt])
       .update({
         name: payload.name,
         code: payload.code,
@@ -54,7 +62,14 @@ export default class PermissionsController {
       })
       .returning('*')
 
-    if (!permission) return response.notFound({ message: 'Permission not found' })
+    if (!permission) {
+      return resolveOptimisticFailure({
+        existsQuery: db.from('permissions').where('tenant_id', tenantId).where('id', Number(params.id)),
+        response,
+        resourceName: 'Permission',
+      })
+    }
+
     return permission
   }
 

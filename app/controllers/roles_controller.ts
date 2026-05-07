@@ -2,6 +2,11 @@ import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import { createRoleValidator } from '#validators/master_data'
+import {
+  getExpectedUpdatedAt,
+  rejectMissingVersion,
+  resolveOptimisticFailure,
+} from '#services/optimistic_lock_service'
 
 export default class RolesController {
   async index({ request }: HttpContext) {
@@ -57,11 +62,14 @@ export default class RolesController {
   async update({ params, request, response }: HttpContext) {
     const tenantId = (request.ctx as any).tenantId as number
     const payload = await request.validateUsing(createRoleValidator)
+    const expectedUpdatedAt = getExpectedUpdatedAt(request)
+    if (!expectedUpdatedAt) return rejectMissingVersion(response)
 
     const [role] = await db
       .from('roles')
       .where('tenant_id', tenantId)
       .where('id', Number(params.id))
+      .whereRaw('COALESCE(updated_at, created_at) = ?', [expectedUpdatedAt])
       .update({
         name: payload.name,
         code: payload.code,
@@ -71,7 +79,13 @@ export default class RolesController {
       })
       .returning('*')
 
-    if (!role) return response.notFound({ message: 'Role not found' })
+    if (!role) {
+      return resolveOptimisticFailure({
+        existsQuery: db.from('roles').where('tenant_id', tenantId).where('id', Number(params.id)),
+        response,
+        resourceName: 'Role',
+      })
+    }
 
     if (payload.permissionIds) {
       await db.from('role_permissions').where('tenant_id', tenantId).where('role_id', role.id).delete()

@@ -27,5 +27,6 @@ export const updateCountProgressValidator = vine.compile(
     countedItems: vine.number(),
     totalItems: vine.number().optional(),
     status: vine.enum(['PENDING', 'IN_PROGRESS', 'COMPLETED'] as const).optional(),
+    updatedAt: vine.string().trim().optional(),
   })
 )

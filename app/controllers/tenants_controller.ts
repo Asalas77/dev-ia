@@ -2,6 +2,11 @@ import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import { createTenantValidator, updateTenantValidator } from '#validators/tenant'
+import {
+  getExpectedUpdatedAt,
+  rejectMissingVersion,
+  resolveOptimisticFailure,
+} from '#services/optimistic_lock_service'
 
 export default class TenantsController {
   async index() {
@@ -31,9 +36,13 @@ export default class TenantsController {
 
   async update({ params, request, response }: HttpContext) {
     const payload = await request.validateUsing(updateTenantValidator)
+    const expectedUpdatedAt = getExpectedUpdatedAt(request)
+    if (!expectedUpdatedAt) return rejectMissingVersion(response)
+
     const [tenant] = await db
       .from('tenants')
       .where('id', Number(params.id))
+      .whereRaw('COALESCE(updated_at, created_at) = ?', [expectedUpdatedAt])
       .update({
         ...(payload.name !== undefined ? { name: payload.name } : {}),
         ...(payload.slug !== undefined ? { slug: payload.slug } : {}),
@@ -42,7 +51,14 @@ export default class TenantsController {
       })
       .returning('*')
 
-    if (!tenant) return response.notFound({ message: 'Tenant not found' })
+    if (!tenant) {
+      return resolveOptimisticFailure({
+        existsQuery: db.from('tenants').where('id', Number(params.id)),
+        response,
+        resourceName: 'Tenant',
+      })
+    }
+
     return tenant
   }
 

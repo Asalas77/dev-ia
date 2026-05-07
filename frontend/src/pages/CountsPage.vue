@@ -26,6 +26,7 @@ const progressForm = reactive({
   countedItems: 0,
   totalItems: 0,
   status: 'PENDING',
+  updatedAt: null as string | null,
 })
 
 const columns = [
@@ -68,6 +69,7 @@ async function selectCount(row: Record<string, any>) {
   progressForm.countedItems = Number(row.counted_items)
   progressForm.totalItems = Number(row.total_items)
   progressForm.status = row.status
+  progressForm.updatedAt = row.updated_at ?? row.created_at ?? null
   selectedCountId.value = row.id
   const { data } = await api.get(`/counts/${row.id}/progress`)
   streamState.value = data
@@ -93,11 +95,13 @@ async function updateProgress() {
   if (!progressForm.id) return
   progressSaving.value = true
   try {
-    await api.patch(`/counts/${progressForm.id}/progress`, {
+    const { data } = await api.patch(`/counts/${progressForm.id}/progress`, {
       countedItems: progressForm.countedItems,
       totalItems: progressForm.totalItems,
       status: progressForm.status,
+      updatedAt: progressForm.updatedAt,
     })
+    progressForm.updatedAt = data.updated_at ?? data.created_at ?? progressForm.updatedAt
     Notify.create({ type: 'positive', message: 'Progreso actualizado' })
     await loadRows()
   } finally {

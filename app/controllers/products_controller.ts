@@ -2,6 +2,11 @@ import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import { createProductValidator } from '#validators/master_data'
+import {
+  getExpectedUpdatedAt,
+  rejectMissingVersion,
+  resolveOptimisticFailure,
+} from '#services/optimistic_lock_service'
 
 export default class ProductsController {
   async index({ request }: HttpContext) {
@@ -39,11 +44,14 @@ export default class ProductsController {
   async update({ params, request, response }: HttpContext) {
     const tenantId = (request.ctx as any).tenantId as number
     const payload = await request.validateUsing(createProductValidator)
+    const expectedUpdatedAt = getExpectedUpdatedAt(request)
+    if (!expectedUpdatedAt) return rejectMissingVersion(response)
 
     const [product] = await db
       .from('products')
       .where('tenant_id', tenantId)
       .where('id', Number(params.id))
+      .whereRaw('COALESCE(updated_at, created_at) = ?', [expectedUpdatedAt])
       .update({
         sku: payload.sku,
         name: payload.name,
@@ -54,7 +62,14 @@ export default class ProductsController {
       })
       .returning('*')
 
-    if (!product) return response.notFound({ message: 'Product not found' })
+    if (!product) {
+      return resolveOptimisticFailure({
+        existsQuery: db.from('products').where('tenant_id', tenantId).where('id', Number(params.id)),
+        response,
+        resourceName: 'Product',
+      })
+    }
+
     return product
   }
 

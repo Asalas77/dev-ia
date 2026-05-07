@@ -3,6 +3,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import { createCountValidator, updateCountProgressValidator } from '#validators/inventory'
 import countProgressStream from '#services/count_progress_stream'
+import {
+  getExpectedUpdatedAt,
+  rejectMissingVersion,
+  resolveOptimisticFailure,
+} from '#services/optimistic_lock_service'
 
 export default class CountsController {
   async index({ request }: HttpContext) {
@@ -41,11 +46,14 @@ export default class CountsController {
   async updateProgress({ params, request, response }: HttpContext) {
     const tenantId = (request.ctx as any).tenantId as number
     const payload = await request.validateUsing(updateCountProgressValidator)
+    const expectedUpdatedAt = getExpectedUpdatedAt(request)
+    if (!expectedUpdatedAt) return rejectMissingVersion(response)
 
     const [count] = await db
       .from('counts')
       .where('tenant_id', tenantId)
       .where('id', Number(params.id))
+      .whereRaw('COALESCE(updated_at, created_at) = ?', [expectedUpdatedAt])
       .update({
         counted_items: payload.countedItems,
         ...(payload.totalItems !== undefined ? { total_items: payload.totalItems } : {}),
@@ -56,7 +64,13 @@ export default class CountsController {
       })
       .returning('*')
 
-    if (!count) return response.notFound({ message: 'Count not found' })
+    if (!count) {
+      return resolveOptimisticFailure({
+        existsQuery: db.from('counts').where('tenant_id', tenantId).where('id', Number(params.id)),
+        response,
+        resourceName: 'Count',
+      })
+    }
 
     const progress = count.total_items > 0 ? (count.counted_items / count.total_items) * 100 : 0
     countProgressStream.publish(count.id, {

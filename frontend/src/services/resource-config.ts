@@ -1,6 +1,10 @@
 import type { ResourceConfig } from '@/types/api'
 import { fetchLookupOptions, getResource } from './backend'
 
+function readVersion(row: Record<string, any>) {
+  return row.updated_at ?? row.updatedAt ?? row.created_at ?? row.createdAt ?? null
+}
+
 function cleanupPayload(form: Record<string, any>) {
   const payload: Record<string, any> = {}
 
@@ -20,7 +24,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
   tenants: {
     title: 'Tenants',
     endpoint: '/tenants',
-    emptyRecord: () => ({ name: '', slug: '', isActive: true }),
+    emptyRecord: () => ({ name: '', slug: '', isActive: true, updatedAt: null }),
     fields: [
       { name: 'name', label: 'Nombre', required: true },
       { name: 'slug', label: 'Slug', required: true },
@@ -39,6 +43,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
       centerId: null,
       roleIds: [],
       isActive: true,
+      updatedAt: null,
     }),
     fields: [
       { name: 'fullName', label: 'Nombre completo' },
@@ -68,6 +73,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
         centerId: row.center_id,
         roleIds: [],
         isActive: row.is_active,
+        updatedAt: readVersion(row),
       }
     },
     mapRowToForm: (row) => ({
@@ -78,6 +84,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
       centerId: row.center_id,
       roleIds: [],
       isActive: row.is_active,
+      updatedAt: readVersion(row),
     }),
     mapFormToPayload: (form) => {
       const payload = cleanupPayload(form)
@@ -88,7 +95,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
   roles: {
     title: 'Roles',
     endpoint: '/roles',
-    emptyRecord: () => ({ name: '', code: '', description: '', isSystem: false, permissionIds: [] }),
+    emptyRecord: () => ({ name: '', code: '', description: '', isSystem: false, permissionIds: [], updatedAt: null }),
     fields: [
       { name: 'name', label: 'Nombre', required: true },
       { name: 'code', label: 'Código', required: true },
@@ -113,6 +120,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
         description: row.description ?? '',
         isSystem: row.is_system,
         permissionIds: (row.permissions ?? []).map((permission: Record<string, any>) => permission.id),
+        updatedAt: readVersion(row),
       }
     },
     mapRowToForm: (row) => ({
@@ -121,13 +129,14 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
       description: row.description ?? '',
       isSystem: row.is_system,
       permissionIds: [],
+      updatedAt: readVersion(row),
     }),
     mapFormToPayload: cleanupPayload,
   },
   permissions: {
     title: 'Permisos',
     endpoint: '/permissions',
-    emptyRecord: () => ({ name: '', code: '', description: '' }),
+    emptyRecord: () => ({ name: '', code: '', description: '', updatedAt: null }),
     fields: [
       { name: 'name', label: 'Nombre', required: true },
       { name: 'code', label: 'Código', required: true },
@@ -138,7 +147,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
   warehouses: {
     title: 'Bodegas',
     endpoint: '/warehouses',
-    emptyRecord: () => ({ name: '', code: '', centerId: null, address: '', isActive: true }),
+    emptyRecord: () => ({ name: '', code: '', centerId: null, address: '', isActive: true, updatedAt: null }),
     fields: [
       { name: 'name', label: 'Nombre', required: true },
       { name: 'code', label: 'Código', required: true },
@@ -152,13 +161,14 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
       centerId: row.center_id,
       address: row.address ?? '',
       isActive: row.is_active,
+      updatedAt: readVersion(row),
     }),
     mapFormToPayload: cleanupPayload,
   },
   positions: {
     title: 'Posiciones',
     endpoint: '/positions',
-    emptyRecord: () => ({ warehouseId: null, code: '', description: '', isActive: true }),
+    emptyRecord: () => ({ warehouseId: null, code: '', description: '', isActive: true, updatedAt: null }),
     fields: [
       {
         name: 'warehouseId',
@@ -179,13 +189,14 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
       code: row.code,
       description: row.description ?? '',
       isActive: row.is_active,
+      updatedAt: readVersion(row),
     }),
     mapFormToPayload: cleanupPayload,
   },
   products: {
     title: 'Productos',
     endpoint: '/products',
-    emptyRecord: () => ({ sku: '', name: '', description: '', uom: '', isActive: true }),
+    emptyRecord: () => ({ sku: '', name: '', description: '', uom: '', isActive: true, updatedAt: null }),
     fields: [
       { name: 'sku', label: 'SKU', required: true },
       { name: 'name', label: 'Nombre', required: true },
@@ -199,6 +210,7 @@ export const resourceConfigs: Record<string, ResourceConfig> = {
       description: row.description ?? '',
       uom: row.uom ?? '',
       isActive: row.is_active,
+      updatedAt: readVersion(row),
     }),
     mapFormToPayload: cleanupPayload,
   },

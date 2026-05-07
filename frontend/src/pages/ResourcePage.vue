@@ -98,6 +98,8 @@ async function saveRecord() {
       await updateResource(config.value.endpoint, editingId.value, payload)
       Notify.create({ type: 'positive', message: `${title.value} actualizado` })
     } else {
+      delete payload.updatedAt
+      delete payload.updated_at
       await createResource(config.value.endpoint, payload)
       Notify.create({ type: 'positive', message: `${title.value} creado` })
     }
